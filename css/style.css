@@ -1,0 +1,1129 @@
+/* =====================================================================
+   style.css — all the styles for GeoQuest
+   =====================================================================
+   Sections in this file:
+     1. Colour themes (light + dark) as CSS variables
+     2. Base styles (page, text, links)
+     3. Theme button
+     4. Screens and screen transitions
+     5. Intro animation (globe + letters)
+     6. Main menu (region chips, mode cards)
+     7. Buttons and small helpers
+     8. Game screen (scoreboard, question, answer buttons)
+     9. Map
+    10. Results screen
+    11. Reduced motion (for people who turn animations off)
+   ===================================================================== */
+
+
+/* ---------------------------------------------------------------------
+   1. COLOUR THEMES
+   ---------------------------------------------------------------------
+   A CSS variable is a named value, e.g. --bg. We use it with var(--bg).
+   :root means the <html> element. The light colours are the default.
+   When theme.js sets <html data-theme="dark">, the second block wins
+   and replaces the colours. Nothing else in this file has to change.
+   --------------------------------------------------------------------- */
+:root {
+  --bg: #f4f6fb;            /* page background */
+  --bg-glow: #dcebf5;       /* soft colour glow behind the content */
+  --surface: #ffffff;       /* cards and buttons */
+  --surface-hover: #eef3f9;
+  --border: #dbe2ec;
+  --text: #172033;          /* main text */
+  --muted: #5b6579;         /* less important text */
+  --accent: #0f7c8c;        /* main brand colour (teal, like the sea) */
+  --accent-strong: #0a5f6c;
+  --accent-soft: #d9f0f2;
+  --on-accent: #ffffff;     /* text on top of the accent colour */
+  --correct: #1f9d55;
+  --wrong: #d64545;
+  --shadow: 0 1px 2px rgba(23, 32, 51, 0.06), 0 8px 24px rgba(23, 32, 51, 0.08);
+  --heart: #e5484d;
+
+  /* Map colours */
+  --ocean: #d6e9f3;
+  --land: #f5f1e6;
+  --land-hover: #ffe4a8;
+  --land-outside: #dfe3e8;
+  --map-border: #8a97a8;
+
+  --radius: 14px;
+  --font: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+}
+
+[data-theme="dark"] {
+  --bg: #0d1220;
+  --bg-glow: #13283a;
+  --surface: #161d2e;
+  --surface-hover: #1e2740;
+  --border: #29324a;
+  --text: #e7ecf5;
+  --muted: #98a3b9;
+  --accent: #3cc9c0;
+  --accent-strong: #6fe0d8;
+  --accent-soft: #143a40;
+  --on-accent: #06201f;
+  --correct: #3ecf7a;
+  --wrong: #ff6b6b;
+  --shadow: 0 1px 2px rgba(0, 0, 0, 0.3), 0 8px 24px rgba(0, 0, 0, 0.35);
+  --heart: #ff6b72;
+
+  --ocean: #0f2233;
+  --land: #2b3a4f;
+  --land-hover: #4f6a52;
+  --land-outside: #1c2535;
+  --map-border: #6b7d96;
+}
+
+
+/* ---------------------------------------------------------------------
+   2. BASE STYLES
+   --------------------------------------------------------------------- */
+
+/* box-sizing: border-box means padding is counted INSIDE an element's
+   width, which makes sizes much easier to reason about. */
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  min-height: 100vh;
+  font-family: var(--font);
+  line-height: 1.5;
+  color: var(--text);
+  background-color: var(--bg);
+  /* A soft glow at the top of the page */
+  background-image: radial-gradient(ellipse 80% 50% at 50% -10%, var(--bg-glow), transparent);
+  background-attachment: fixed;
+  /* Smoothly fade the colours when the theme changes */
+  transition: background-color 0.4s ease, color 0.4s ease;
+}
+
+h1, h2, h3 {
+  line-height: 1.15;
+  margin: 0;
+}
+
+/* The HTML "hidden" attribute must always hide, even when another rule
+   sets "display" (for example .choices { display: grid }). */
+[hidden] { display: none !important; }
+
+.muted { color: var(--muted); }
+.small { font-size: 0.9rem; }
+
+
+/* ---------------------------------------------------------------------
+   3. THEME BUTTON (top-right corner)
+   --------------------------------------------------------------------- */
+.theme-toggle {
+  position: fixed;           /* stays in place when you scroll */
+  top: 16px;
+  right: 16px;
+  z-index: 10;               /* sits on top of everything else */
+  width: 44px;
+  height: 44px;
+  display: grid;
+  place-items: center;
+  border: 1px solid var(--border);
+  border-radius: 50%;
+  background: var(--surface);
+  color: var(--text);
+  box-shadow: var(--shadow);
+  cursor: pointer;
+  transition: transform 0.2s ease, background-color 0.4s ease, border-color 0.4s ease;
+}
+
+.theme-toggle:hover {
+  transform: rotate(15deg) scale(1.05);
+}
+
+.theme-toggle svg {
+  width: 20px;
+  height: 20px;
+  fill: none;
+  stroke: currentColor;      /* use the button's text colour */
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+/* Show the moon in light theme, the sun in dark theme */
+.icon-sun { display: none; }
+[data-theme="dark"] .icon-sun { display: block; }
+[data-theme="dark"] .icon-moon { display: none; }
+
+
+/* ---------------------------------------------------------------------
+   4. SCREENS AND TRANSITIONS
+   ---------------------------------------------------------------------
+   Every screen is hidden (display: none) unless it has the class
+   "active". When a screen becomes active, the "screen-in" animation
+   plays. When app.js adds "leaving", the "screen-out" animation plays.
+   --------------------------------------------------------------------- */
+.screen {
+  position: relative;        /* lets children use position: absolute inside it */
+  display: none;
+  min-height: 100vh;
+  padding: 80px 16px 48px;   /* 16px side gutter for small phones */
+}
+
+.screen.active {
+  display: block;
+  animation: screen-in 0.5s ease both;
+}
+
+.screen.leaving {
+  animation: screen-out 0.45s ease both;
+}
+
+@keyframes screen-in {
+  from { opacity: 0; transform: translateY(12px); }
+  to   { opacity: 1; transform: translateY(0); }
+}
+
+@keyframes screen-out {
+  from { opacity: 1; transform: translateY(0); }
+  to   { opacity: 0; transform: translateY(-12px); }
+}
+
+
+/* ---------------------------------------------------------------------
+   5. INTRO ANIMATION
+   --------------------------------------------------------------------- */
+.intro.active {
+  /* Centre everything on the screen with flexbox */
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  cursor: pointer;
+  padding-top: 16px;
+}
+
+/* When the intro ends it zooms in and blurs away, like flying into the globe */
+.intro.leaving {
+  animation: intro-out 0.45s ease-in both;
+}
+
+@keyframes intro-out {
+  to { opacity: 0; transform: scale(1.12); filter: blur(6px); }
+}
+
+/* --- The globe ---
+   A 3D wire-frame sphere made of circles:
+   - 6 circles rotated around the vertical axis = lines of longitude
+   - 3 circles laid flat = the equator and two lines of latitude
+   "perspective" gives depth; "preserve-3d" keeps the children in 3D. */
+.globe {
+  position: relative;
+  width: 140px;
+  height: 140px;
+  margin-bottom: 36px;
+  perspective: 600px;
+  /* The globe "pops" in at the start */
+  animation: globe-pop 0.9s cubic-bezier(0.2, 0.9, 0.3, 1.3) both;
+}
+
+/* The glowing filled circle behind the wire lines */
+.globe::before {
+  content: "";
+  position: absolute;
+  inset: -6px;
+  border-radius: 50%;
+  background: radial-gradient(circle at 35% 30%, var(--accent-soft), transparent 70%);
+  box-shadow: 0 0 60px var(--accent-soft);
+}
+
+.globe__sphere {
+  position: absolute;
+  inset: 0;
+  transform-style: preserve-3d;
+  animation: globe-spin 9s linear infinite;
+}
+
+.globe__ring {
+  position: absolute;
+  inset: 0;
+  border: 2px solid var(--accent);
+  border-radius: 50%;
+  opacity: 0.75;
+}
+
+/* Lines of longitude: turn each circle a bit more around the Y axis */
+.globe__ring:nth-child(1) { transform: rotateY(0deg); }
+.globe__ring:nth-child(2) { transform: rotateY(30deg); }
+.globe__ring:nth-child(3) { transform: rotateY(60deg); }
+.globe__ring:nth-child(4) { transform: rotateY(90deg); }
+.globe__ring:nth-child(5) { transform: rotateY(120deg); }
+.globe__ring:nth-child(6) { transform: rotateY(150deg); }
+
+/* The equator: a circle laid flat */
+.globe__ring--equator { transform: rotateX(90deg); }
+
+/* Latitude 45° north and south: smaller flat circles moved up and down.
+   (radius 70px × 0.707 ≈ 49.5px, so the circle is 71% as wide) */
+.globe__ring--north,
+.globe__ring--south {
+  inset: 14.6%;
+  opacity: 0.5;
+}
+.globe__ring--north { transform: rotateX(90deg) translateZ(49.5px); }
+.globe__ring--south { transform: rotateX(90deg) translateZ(-49.5px); }
+
+@keyframes globe-spin {
+  /* rotateX(-20deg) tilts the globe a little so we see it from above */
+  from { transform: rotateX(-20deg) rotateY(0deg); }
+  to   { transform: rotateX(-20deg) rotateY(360deg); }
+}
+
+@keyframes globe-pop {
+  from { opacity: 0; transform: scale(0.4); }
+  to   { opacity: 1; transform: scale(1); }
+}
+
+/* --- The title letters ---
+   Each letter starts invisible and lower down, then rises into place.
+   The delay grows with --i (set by app.js), so they appear in a wave. */
+.intro__title {
+  font-size: clamp(3rem, 12vw, 6rem); /* grows with the screen, between 3rem and 6rem */
+  font-weight: 800;
+  letter-spacing: -0.03em;
+}
+
+.intro__title .letter {
+  display: inline-block;     /* needed so "transform" works on a <span> */
+  opacity: 0;
+  transform: translateY(0.5em) rotate(6deg);
+  animation: letter-in 0.6s cubic-bezier(0.2, 0.8, 0.2, 1) forwards;
+  animation-delay: calc(400ms + var(--i) * 70ms);
+}
+
+/* Colour the second half ("Quest") with the accent colour */
+.intro__title .letter:nth-child(n + 4) {
+  color: var(--accent);
+}
+
+@keyframes letter-in {
+  to { opacity: 1; transform: translateY(0) rotate(0); }
+}
+
+.intro__subtitle {
+  margin: 12px 0 0;
+  font-size: clamp(1rem, 3vw, 1.25rem);
+  color: var(--muted);
+  opacity: 0;
+  animation: fade-in 0.8s ease 1.3s forwards;
+}
+
+.intro__hint {
+  position: absolute;
+  bottom: 32px;
+  font-size: 0.85rem;
+  color: var(--muted);
+  opacity: 0;
+  animation: fade-in 0.8s ease 1.8s forwards;
+}
+
+@keyframes fade-in {
+  to { opacity: 1; }
+}
+
+
+/* ---------------------------------------------------------------------
+   6. MAIN MENU
+   --------------------------------------------------------------------- */
+.menu {
+  max-width: 920px;
+  margin: 0 auto;            /* centre the menu on wide screens */
+}
+
+/* Parts of the menu slide in one after another.
+   --d is set in the HTML (0, 1, 2, 3) and controls the delay. */
+.menu.active .reveal {
+  animation: rise 0.6s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+  animation-delay: calc(var(--d) * 90ms);
+}
+
+@keyframes rise {
+  from { opacity: 0; transform: translateY(18px); }
+  to   { opacity: 1; transform: translateY(0); }
+}
+
+.menu__header {
+  margin-bottom: 36px;
+}
+
+.menu__title {
+  font-size: clamp(2.2rem, 7vw, 3.2rem);
+  font-weight: 800;
+  letter-spacing: -0.03em;
+}
+
+.menu__tagline {
+  margin: 8px 0 0;
+  color: var(--muted);
+  font-size: 1.1rem;
+}
+
+.menu__step {
+  margin-bottom: 32px;
+}
+
+.step-title {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 1.15rem;
+  margin-bottom: 14px;
+}
+
+.step-number {
+  display: inline-grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  background: var(--accent);
+  color: var(--on-accent);
+  font-size: 0.9rem;
+  font-weight: 700;
+}
+
+/* --- Region "chips" (round toggle buttons) --- */
+.chip-list {
+  display: flex;
+  flex-wrap: wrap;           /* move to a new line when there is no room */
+  gap: 10px;
+  margin-bottom: 10px;
+}
+
+.chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 9px 16px;
+  border: 1px solid var(--border);
+  border-radius: 999px;      /* very big radius = pill shape */
+  background: var(--surface);
+  color: var(--text);
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background-color 0.2s ease, border-color 0.2s ease, transform 0.15s ease, color 0.2s ease;
+}
+
+.chip:hover {
+  background: var(--surface-hover);
+  transform: translateY(-1px);
+}
+
+.chip__count {
+  font-size: 0.8rem;
+  font-weight: 600;
+  padding: 1px 8px;
+  border-radius: 999px;
+  background: var(--surface-hover);
+  color: var(--muted);
+}
+
+.chip.is-selected {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: var(--on-accent);
+}
+
+.chip.is-selected .chip__count {
+  background: rgba(255, 255, 255, 0.22);
+  color: inherit;
+}
+
+/* --- Game mode cards --- */
+.mode-grid {
+  display: grid;
+  /* As many 200px+ columns as fit; they stretch to fill the row */
+  grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+  gap: 14px;
+}
+
+.mode-card {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 4px;
+  padding: 18px;
+  border: 2px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--surface);
+  color: var(--text);
+  font: inherit;
+  text-align: left;
+  box-shadow: var(--shadow);
+  cursor: pointer;
+  transition: transform 0.2s ease, border-color 0.2s ease, background-color 0.4s ease;
+}
+
+.mode-card:hover:not(:disabled) {
+  transform: translateY(-3px);
+  border-color: var(--accent);
+}
+
+.mode-card.is-selected {
+  border-color: var(--accent);
+  background: var(--accent-soft);
+}
+
+.mode-card:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+.mode-card__icon {
+  font-size: 1.8rem;
+  margin-bottom: 6px;
+}
+
+.mode-card__title {
+  font-weight: 700;
+  font-size: 1.05rem;
+}
+
+.mode-card__text {
+  color: var(--muted);
+  font-size: 0.92rem;
+}
+
+.badge {
+  position: absolute;
+  top: 12px;
+  right: 12px;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: var(--surface-hover);
+  color: var(--muted);
+  font-size: 0.72rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+
+.menu__actions {
+  display: flex;
+  justify-content: center;
+  margin-top: 8px;
+}
+
+
+/* ---------------------------------------------------------------------
+   7. BUTTONS, CARDS AND HELPERS
+   --------------------------------------------------------------------- */
+.button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 10px 18px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: var(--surface);
+  color: var(--text);
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background-color 0.2s ease, transform 0.15s ease, opacity 0.2s ease;
+}
+
+.button:hover:not(:disabled) {
+  background: var(--surface-hover);
+}
+
+.button:active:not(:disabled) {
+  transform: scale(0.97);    /* tiny "press" effect */
+}
+
+.button--primary {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: var(--on-accent);
+}
+
+.button--primary:hover:not(:disabled) {
+  background: var(--accent-strong);
+}
+
+.button--large {
+  padding: 14px 32px;
+  font-size: 1.1rem;
+  border-radius: 12px;
+}
+
+.button:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+/* A clear outline when using the keyboard (Tab key) to move around */
+button:focus-visible {
+  outline: 3px solid var(--accent);
+  outline-offset: 3px;
+}
+
+.card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow);
+  padding: 28px;
+}
+
+.button--small {
+  padding: 6px 12px;
+  font-size: 0.9rem;
+  border-radius: 8px;
+}
+
+
+/* ---------------------------------------------------------------------
+   8. GAME SCREEN
+   --------------------------------------------------------------------- */
+.game__inner {
+  max-width: 720px;
+  margin: 0 auto;
+}
+
+/* Map games need more room */
+.game--map .game__inner {
+  max-width: 1200px;
+}
+
+/* --- Scoreboard ("HUD" = heads-up display) --- */
+.hud {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin-bottom: 14px;
+  padding-right: 56px;       /* leave room for the theme button */
+}
+
+.hud__stats {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.stat {
+  padding: 4px 10px;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  background: var(--surface);
+  font-size: 0.9rem;
+  font-variant-numeric: tabular-nums; /* numbers don't jump around when they change */
+}
+
+.stat--correct b { color: var(--correct); }
+.stat--wrong b { color: var(--wrong); }
+
+/* --- Lives (hearts) --- */
+.lives {
+  display: flex;
+  gap: 4px;
+  font-size: 1.6rem;
+  line-height: 1;
+}
+
+.heart {
+  color: var(--heart);
+  transition: color 0.3s ease, transform 0.3s ease, opacity 0.3s ease;
+}
+
+.heart.lost {
+  color: var(--border);
+  animation: heart-break 0.6s ease;
+}
+
+@keyframes heart-break {
+  0%   { transform: scale(1); }
+  30%  { transform: scale(1.5); color: var(--heart); }
+  100% { transform: scale(1); }
+}
+
+/* --- Progress bar --- */
+.progress {
+  height: 6px;
+  border-radius: 999px;
+  background: var(--border);
+  overflow: hidden;
+}
+
+.progress__bar {
+  width: 0;
+  height: 100%;
+  background: var(--accent);
+  transition: width 0.4s ease;
+}
+
+.question-count {
+  margin: 6px 0 14px;
+}
+
+/* --- The question card --- */
+.question {
+  text-align: center;
+  padding: 28px 20px;
+  margin-bottom: 18px;
+}
+
+.question__label {
+  margin: 0 0 14px;
+  color: var(--muted);
+  font-weight: 600;
+}
+
+.question__prompt {
+  display: flex;
+  justify-content: center;
+}
+
+.flag {
+  display: block;
+  width: auto;
+  max-width: 100%;
+  height: 170px;             /* all flags get the same height */
+  object-fit: contain;
+  border-radius: 6px;
+  box-shadow: 0 0 0 1px var(--border), var(--shadow); /* a thin edge, so white flags show */
+}
+
+.prompt-word {
+  margin: 0;
+  font-size: clamp(1.8rem, 6vw, 2.6rem);
+  font-weight: 800;
+  letter-spacing: -0.02em;
+}
+
+/* Small "pop" when a new question appears */
+.question.pop {
+  animation: pop 0.35s cubic-bezier(0.2, 0.9, 0.3, 1.2);
+}
+
+@keyframes pop {
+  from { opacity: 0; transform: scale(0.96); }
+  to   { opacity: 1; transform: scale(1); }
+}
+
+/* Shake on a wrong answer */
+.question.shake {
+  animation: shake 0.45s ease;
+}
+
+@keyframes shake {
+  20% { transform: translateX(-8px); }
+  40% { transform: translateX(8px); }
+  60% { transform: translateX(-5px); }
+  80% { transform: translateX(5px); }
+}
+
+/* Map games: the screen is exactly as tall as the window, and the map
+   takes all the space that is left (flexbox "flex: 1"). This way the
+   whole map is always visible without scrolling. */
+.screen.game--map.active {
+  display: flex;
+  flex-direction: column;
+  height: 100vh;
+  min-height: 520px;
+  padding-top: 72px;
+  padding-bottom: 8px;
+}
+
+.game--map .game__inner {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  min-height: 0;
+}
+
+.game--map .map-area {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+}
+
+.game--map .feedback {
+  min-height: 1.5em;
+  margin-top: 8px;
+}
+
+.game--map .question-count {
+  margin-bottom: 8px;
+}
+/* Map games: a smaller question card, so the map gets more room */
+.game--map .question {
+  padding: 14px 20px;
+  margin-bottom: 12px;
+}
+
+.game--map .question__label {
+  margin-bottom: 4px;
+}
+
+.game--map .prompt-word {
+  font-size: clamp(1.4rem, 4vw, 2rem);
+}
+
+/* --- Answer buttons --- */
+.choices {
+  display: grid;
+  grid-template-columns: 1fr 1fr; /* two columns */
+  gap: 12px;
+}
+
+@media (max-width: 520px) {
+  .choices {
+    grid-template-columns: 1fr;  /* one column on phones */
+  }
+}
+
+.choice {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 60px;
+  padding: 12px 16px;
+  border: 2px solid var(--border);
+  border-radius: 12px;
+  background: var(--surface);
+  color: var(--text);
+  font: inherit;
+  font-weight: 600;
+  text-align: left;
+  cursor: pointer;
+  animation: rise 0.4s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+  animation-delay: calc(var(--d) * 50ms);
+  transition: border-color 0.2s ease, background-color 0.2s ease, transform 0.15s ease, opacity 0.2s ease;
+}
+
+.choice:hover:not(:disabled) {
+  border-color: var(--accent);
+  transform: translateY(-2px);
+}
+
+.choice:disabled {
+  cursor: default;
+}
+
+.choice__key {
+  display: inline-grid;
+  place-items: center;
+  flex-shrink: 0;
+  width: 26px;
+  height: 26px;
+  border-radius: 6px;
+  background: var(--surface-hover);
+  color: var(--muted);
+  font-size: 0.8rem;
+}
+
+.choice.is-correct {
+  border-color: var(--correct);
+  background: color-mix(in srgb, var(--correct) 15%, var(--surface));
+}
+
+.choice.is-wrong {
+  border-color: var(--wrong);
+  background: color-mix(in srgb, var(--wrong) 15%, var(--surface));
+}
+
+.choice.is-faded {
+  opacity: 0.45;
+}
+
+/* --- Feedback line --- */
+.feedback {
+  min-height: 3em;           /* keep the space, so the page doesn't jump */
+  margin: 16px 0 0;
+  text-align: center;
+  font-weight: 600;
+}
+
+.feedback.is-correct { color: var(--correct); }
+.feedback.is-wrong { color: var(--wrong); }
+
+
+/* ---------------------------------------------------------------------
+   9. MAP
+   --------------------------------------------------------------------- */
+.map-toolbar {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 6px;
+  margin-bottom: 8px;
+}
+
+.map-help {
+  margin-right: auto;
+}
+
+.map-container {
+  position: relative;
+  flex: 1;                   /* take all the height that is left */
+  min-height: 0;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  overflow: hidden;
+  background: var(--ocean);
+  box-shadow: var(--shadow);
+}
+
+/* The map fills its box completely. Because the <svg> keeps its shape
+   ("preserveAspectRatio"), any extra space just shows more sea/land. */
+.world-map {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  cursor: pointer;
+  touch-action: none;        /* stop the page scrolling when you drag the map on a phone */
+  user-select: none;
+}
+
+.world-map.is-panning {
+  cursor: grabbing;
+}
+
+.ocean {
+  fill: var(--ocean);
+}
+
+.country {
+  fill: var(--land);
+  stroke: var(--map-border);
+  stroke-width: 0.6;
+  stroke-linejoin: round;
+  vector-effect: non-scaling-stroke; /* borders stay thin when you zoom in */
+  transition: fill 0.2s ease;
+}
+
+.country.outside,
+.country.territory {
+  fill: var(--land-outside);
+}
+
+.country.in-game:hover {
+  fill: var(--land-hover);
+}
+
+/* ":hover" is listed too, so these colours win over the hover colour */
+.country.is-correct,
+.country.is-correct:hover { fill: var(--correct); }
+.country.is-wrong,
+.country.is-wrong:hover { fill: var(--wrong); }
+.country.is-answer,
+.country.is-answer:hover {
+  fill: var(--correct);
+  animation: blink 0.5s ease 3;
+}
+
+@keyframes blink {
+  50% { opacity: 0.4; }
+}
+
+/* Circles for tiny countries */
+.marker {
+  fill: var(--land);
+  fill-opacity: 0.6;
+  stroke: var(--accent);
+  stroke-width: 1.5;
+  vector-effect: non-scaling-stroke;
+}
+
+.marker:hover { fill: var(--land-hover); fill-opacity: 1; }
+.marker.is-correct, .marker.is-answer { fill: var(--correct); fill-opacity: 1; }
+.marker.is-wrong { fill: var(--wrong); fill-opacity: 1; }
+
+/* Pulsing ring that shows where the answer is */
+.answer-ring {
+  fill: none;
+  stroke: var(--correct);
+  stroke-width: 3;
+  vector-effect: non-scaling-stroke;
+  transform-box: fill-box;   /* scale the ring around its own centre */
+  transform-origin: center;
+  animation: ring-pulse 1.2s ease-out infinite;
+  pointer-events: none;      /* clicks go through it to the map */
+}
+
+@keyframes ring-pulse {
+  from { transform: scale(0.4); opacity: 1; }
+  to   { transform: scale(1.6); opacity: 0; }
+}
+
+/* The piece you drag */
+.drag-piece {
+  cursor: grab;
+}
+
+.drag-piece path,
+.drag-piece__handle {
+  fill: var(--accent);
+  fill-opacity: 0.85;
+  stroke: var(--accent-strong);
+  stroke-width: 1.5;
+  vector-effect: non-scaling-stroke;
+}
+
+.drag-piece__handle {
+  fill-opacity: 0.35;
+  stroke-dasharray: 4 3;
+}
+
+.drag-piece.is-dragging {
+  cursor: grabbing;
+  filter: drop-shadow(0 4px 6px rgba(0, 0, 0, 0.35));
+}
+
+.drag-piece.is-snapping {
+  transition: transform 0.5s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+.drag-piece.is-correct path,
+.drag-piece.is-correct .drag-piece__handle {
+  fill: var(--correct);
+  stroke: var(--correct);
+}
+
+.drag-piece.is-wrong path,
+.drag-piece.is-wrong .drag-piece__handle {
+  fill: var(--wrong);
+  stroke: var(--wrong);
+}
+
+
+/* ---------------------------------------------------------------------
+   10. RESULTS SCREEN
+   --------------------------------------------------------------------- */
+.results__inner {
+  max-width: 640px;
+  margin: 0 auto;
+  text-align: center;
+}
+
+.results__emoji {
+  font-size: 3.5rem;
+  animation: pop 0.6s cubic-bezier(0.2, 0.9, 0.3, 1.4);
+}
+
+.results__title {
+  font-size: 2.2rem;
+  font-weight: 800;
+  margin: 6px 0;
+}
+
+.results__stats {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(96px, 1fr));
+  gap: 10px;
+  margin: 24px 0 16px;
+}
+
+.result-box {
+  display: flex;
+  flex-direction: column;
+  padding: 12px 8px;
+  border-radius: 12px;
+  background: var(--surface-hover);
+}
+
+.result-box b {
+  font-size: 1.6rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.result-box span {
+  color: var(--muted);
+  font-size: 0.85rem;
+}
+
+.result-box--correct b { color: var(--correct); }
+.result-box--wrong b { color: var(--wrong); }
+
+.results__best {
+  font-weight: 600;
+  color: var(--muted);
+}
+
+.results__best.is-new {
+  color: var(--accent);
+}
+
+.mistakes {
+  margin-top: 20px;
+  text-align: left;
+}
+
+.mistakes h3 {
+  font-size: 1rem;
+  margin-bottom: 10px;
+}
+
+.mistake-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 8px;
+}
+
+.mistake {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 8px 12px;
+  border-radius: 10px;
+  background: var(--surface-hover);
+}
+
+.mistake img {
+  width: 40px;
+  height: 27px;
+  object-fit: cover;
+  border-radius: 3px;
+  box-shadow: 0 0 0 1px var(--border);
+  flex-shrink: 0;
+}
+
+.results__actions {
+  display: flex;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin-top: 28px;
+}
+
+
+/* ---------------------------------------------------------------------
+   11. REDUCED MOTION
+   ---------------------------------------------------------------------
+   Some people turn off animations in their computer settings because
+   motion makes them feel unwell. This media query respects that:
+   animations become (almost) instant.
+   --------------------------------------------------------------------- */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-delay: 0ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}

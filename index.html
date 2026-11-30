@@ -1,0 +1,170 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <!-- Makes the page fit phone screens instead of looking zoomed out -->
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>GeoQuest — World Geography Quiz</title>
+  <link rel="stylesheet" href="css/style.css">
+  <!-- Loaded early so the right theme is set before the page is drawn -->
+  <script src="js/theme.js"></script>
+</head>
+<body>
+
+  <!-- Theme button: stays in the top-right corner on every screen -->
+  <button id="theme-toggle" class="theme-toggle" type="button" aria-label="Switch light/dark theme">
+    <!-- Moon icon (shown in light theme) -->
+    <svg class="icon-moon" viewBox="0 0 24 24" aria-hidden="true">
+      <path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/>
+    </svg>
+    <!-- Sun icon (shown in dark theme) -->
+    <svg class="icon-sun" viewBox="0 0 24 24" aria-hidden="true">
+      <circle cx="12" cy="12" r="4.5"/>
+      <path d="M12 1.5v3M12 19.5v3M1.5 12h3M19.5 12h3M4.6 4.6l2.1 2.1M17.3 17.3l2.1 2.1M4.6 19.4l2.1-2.1M17.3 6.7l2.1-2.1"/>
+    </svg>
+  </button>
+
+  <!--
+    The site has several "screens". They are all in this one HTML file.
+    Only the screen with the class "active" is visible; app.js moves
+    that class around to switch screens.
+  -->
+
+  <!-- ============ SCREEN 1: INTRO ANIMATION ============ -->
+  <section id="intro" class="screen intro active" aria-label="Intro">
+    <!-- A spinning wire-frame globe, made only with CSS -->
+    <div class="globe" aria-hidden="true">
+      <div class="globe__sphere">
+        <span class="globe__ring"></span>
+        <span class="globe__ring"></span>
+        <span class="globe__ring"></span>
+        <span class="globe__ring"></span>
+        <span class="globe__ring"></span>
+        <span class="globe__ring"></span>
+        <span class="globe__ring globe__ring--equator"></span>
+        <span class="globe__ring globe__ring--north"></span>
+        <span class="globe__ring globe__ring--south"></span>
+      </div>
+    </div>
+    <!-- app.js splits this text into one <span> per letter to animate them -->
+    <h1 class="intro__title" id="intro-title">GeoQuest</h1>
+    <p class="intro__subtitle">Flags, capitals and maps of the world</p>
+    <p class="intro__hint">Click or press any key to skip</p>
+  </section>
+
+  <!-- ============ SCREEN 2: MAIN MENU ============ -->
+  <section id="menu" class="screen menu" aria-label="Main menu">
+    <header class="menu__header reveal" style="--d: 0">
+      <h1 class="menu__title">GeoQuest</h1>
+      <p class="menu__tagline">Pick your regions and a game mode. You have 3 lives — how far can you go?</p>
+    </header>
+
+    <!-- Step 1: regions. app.js creates the buttons inside this div -->
+    <div class="menu__step reveal" style="--d: 1">
+      <h2 class="step-title"><span class="step-number">1</span> Choose regions</h2>
+      <div id="region-list" class="chip-list"></div>
+      <p id="region-summary" class="muted small"></p>
+    </div>
+
+    <!-- Step 2: game mode. app.js creates the cards inside this div -->
+    <div class="menu__step reveal" style="--d: 2">
+      <h2 class="step-title"><span class="step-number">2</span> Choose a game</h2>
+      <div id="mode-list" class="mode-grid"></div>
+    </div>
+
+    <div class="menu__actions reveal" style="--d: 3">
+      <button id="start-button" class="button button--primary button--large" type="button" disabled>
+        Choose a game to start
+      </button>
+    </div>
+  </section>
+
+  <!-- ============ SCREEN 3: GAME ============ -->
+  <section id="game" class="screen game" aria-label="Game">
+    <div class="game__inner">
+
+      <!-- The bar at the top: quit, lives, score, time -->
+      <div class="hud">
+        <button id="quit-button" class="button button--small" type="button">✕ Quit</button>
+        <div id="lives" class="lives" role="img" aria-label="3 lives left"></div>
+        <div class="hud__stats">
+          <span class="stat stat--correct" title="Correct answers">✓ <b id="correct-count">0</b></span>
+          <span class="stat stat--wrong" title="Wrong answers">✗ <b id="wrong-count">0</b></span>
+          <span class="stat" title="Correct in a row">🔥 <b id="streak-count">0</b></span>
+          <span class="stat" title="Time">⏱ <b id="timer">0:00</b></span>
+        </div>
+      </div>
+
+      <div class="progress" aria-hidden="true"><div id="progress-bar" class="progress__bar"></div></div>
+      <p id="question-count" class="question-count muted small"></p>
+
+      <!-- The question: quiz.js fills in the label and the flag/word -->
+      <div id="question" class="question card">
+        <p id="question-label" class="question__label"></p>
+        <div id="question-prompt" class="question__prompt"></div>
+      </div>
+
+      <!-- Four answer buttons (multiple-choice games) -->
+      <div id="choices" class="choices"></div>
+
+      <!-- The map (map games) -->
+      <div id="map-area" class="map-area" hidden>
+        <div class="map-toolbar">
+          <span class="muted small map-help">Scroll or use the buttons to zoom · drag to move the map</span>
+          <button id="zoom-in" class="button button--small" type="button" aria-label="Zoom in">+</button>
+          <button id="zoom-out" class="button button--small" type="button" aria-label="Zoom out">−</button>
+          <button id="zoom-reset" class="button button--small" type="button" aria-label="Reset zoom">⟲</button>
+        </div>
+        <div id="map-container" class="map-container"></div>
+      </div>
+
+      <!-- "Correct!" / "Wrong" message. aria-live makes screen readers read it out -->
+      <p id="feedback" class="feedback" aria-live="polite"></p>
+    </div>
+  </section>
+
+  <!-- ============ SCREEN 4: RESULTS ============ -->
+  <section id="results" class="screen results" aria-label="Results">
+    <div class="results__inner card">
+      <div id="results-emoji" class="results__emoji" aria-hidden="true">🌍</div>
+      <h2 id="results-title" class="results__title">Game over</h2>
+      <p id="results-subtitle" class="muted"></p>
+
+      <div class="results__stats">
+        <div class="result-box result-box--correct"><b id="result-correct">0</b><span>correct</span></div>
+        <div class="result-box result-box--wrong"><b id="result-wrong">0</b><span>wrong</span></div>
+        <div class="result-box"><b id="result-accuracy">0%</b><span>accuracy</span></div>
+        <div class="result-box"><b id="result-time">0:00</b><span>time</span></div>
+        <div class="result-box"><b id="result-streak">0</b><span>best streak</span></div>
+      </div>
+
+      <p id="results-best" class="results__best"></p>
+
+      <div id="mistakes" class="mistakes">
+        <h3>Learn from your mistakes</h3>
+        <ul id="mistake-list" class="mistake-list"></ul>
+      </div>
+
+      <div class="results__actions">
+        <button id="play-again" class="button" type="button">↻ Play again</button>
+        <button id="back-to-start" class="button button--primary" type="button">Back to start</button>
+      </div>
+    </div>
+  </section>
+
+  <!--
+    Scripts go at the END of <body> so the HTML above already exists
+    when the JavaScript runs. The ORDER matters: each file can only use
+    things from the files loaded before it runs its code.
+      countries.js, world-map.js — data
+      map.js                     — drawing the map (uses world-map.js)
+      quiz.js                    — the game (uses map.js and countries.js)
+      app.js                     — the menu; starts everything (last)
+  -->
+  <script src="js/countries.js"></script>
+  <script src="js/world-map.js"></script>
+  <script src="js/map.js"></script>
+  <script src="js/quiz.js"></script>
+  <script src="js/app.js"></script>
+</body>
+</html>
